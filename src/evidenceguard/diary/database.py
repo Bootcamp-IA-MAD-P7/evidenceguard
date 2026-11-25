@@ -44,3 +44,28 @@ def init_db() -> None:
     connection.execute(EVIDENCE_TABLE)
     connection.commit()
     connection.close()
+
+def save_message(role: str, content: str) -> int:
+    """Store one chat message and return its id."""
+    connection = get_connection()
+    cursor = connection.execute(
+        "INSERT INTO messages (role, content) VALUES (?, ?)",
+        (role, content),
+    )
+    connection.commit()
+    message_id = cursor.lastrowid
+    connection.close()
+    return message_id
+
+
+def get_messages(limit: int = 50) -> list[dict[str, str]]:
+    """Return the last `limit` messages in chronological order."""
+    connection = get_connection()
+    rows = connection.execute(
+        "SELECT role, content FROM ("
+        "SELECT id, role, content FROM messages ORDER BY id DESC LIMIT ?"
+        ") ORDER BY id ASC",
+        (limit,),
+    ).fetchall()
+    connection.close()
+    return [{"role": role, "content": content} for role, content in rows]   
