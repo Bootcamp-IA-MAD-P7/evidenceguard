@@ -69,3 +69,32 @@ def get_messages(limit: int = 50) -> list[dict[str, str]]:
     ).fetchall()
     connection.close()
     return [{"role": role, "content": content} for role, content in rows]   
+
+def save_incident(event_date: str, description: str) -> int:
+    """Store one incident and return its id.
+
+    event_date uses the format YYYY-MM-DD, which sorts chronologically.
+    """
+    connection = get_connection()
+    cursor = connection.execute(
+        "INSERT INTO incidents (event_date, description) VALUES (?, ?)",
+        (event_date, description),
+    )
+    connection.commit()
+    incident_id = cursor.lastrowid
+    connection.close()
+    return incident_id
+
+
+def get_incidents() -> list[dict[str, str]]:
+    """Return all incidents ordered by the date they happened."""
+    connection = get_connection()
+    rows = connection.execute(
+        "SELECT id, event_date, description FROM incidents "
+        "ORDER BY event_date ASC, id ASC"
+    ).fetchall()
+    connection.close()
+    return [
+        {"id": id_, "event_date": event_date, "description": description}
+        for id_, event_date, description in rows
+    ]
