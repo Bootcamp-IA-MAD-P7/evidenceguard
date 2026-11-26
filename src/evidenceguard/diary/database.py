@@ -98,3 +98,42 @@ def get_incidents() -> list[dict[str, str]]:
         {"id": id_, "event_date": event_date, "description": description}
         for id_, event_date, description in rows
     ]
+
+def save_evidence(
+    incident_id: int,
+    media_type: str,
+    drive_url: str | None = None,
+    sha256: str | None = None,
+    transcript: str | None = None,
+) -> int:
+    """Store one piece of evidence linked to an incident and return its id.
+
+    Raises sqlite3.IntegrityError if the incident does not exist or if
+    media_type is not 'audio', 'video' or 'image'.
+    """
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "INSERT INTO evidence "
+            "(incident_id, media_type, drive_url, sha256, transcript) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (incident_id, media_type, drive_url, sha256, transcript),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
+
+
+def get_evidence(incident_id: int) -> list[dict]:
+    """Return all evidence linked to one incident, oldest first."""
+    connection = get_connection()
+    try:
+        rows = connection.execute(
+            "SELECT id, incident_id, media_type, drive_url, sha256, transcript "
+            "FROM evidence WHERE incident_id = ? ORDER BY id ASC",
+            (incident_id,),
+        ).fetchall()
+    finally:
+        connection.close()
+    return [dict(row) for row in rows]
