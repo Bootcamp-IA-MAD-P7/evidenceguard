@@ -5,11 +5,13 @@ Diario inteligente con chatbot para documentar casos de acoso (vecinal, laboral,
 ## Estado del proyecto
 
 Hecho:
+
 - Base de datos SQLite con mensajes, hechos y pruebas.
 - Chatbot con memoria persistente (Groq) que interpreta fechas relativas ("el jueves pasado").
 - API con FastAPI para enviar mensajes y consultar el historial.
 
 En desarrollo:
+
 - Agente con LangGraph y herramientas para consultar días y temas anteriores en la base de datos.
 - Dashboard en React.
 - Informe en PDF de un intervalo de fechas, resumido día a día.
