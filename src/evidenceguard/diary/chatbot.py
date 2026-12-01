@@ -17,12 +17,15 @@ SYSTEM_PROMPT = (
     "incidents. Reply briefly and acknowledge what the person says. Ask at "
     "most one or two short follow-up questions, and never ask again for "
     "information the person already gave earlier in the conversation. "
-    "Every user message starts with a tag like [written on YYYY-MM-DD "
-    "HH:MM:SS] that says when it was written. Use it to resolve words such "
-    "as 'today', 'yesterday', 'last Saturday' or 'last month'. If a date is "
-    "vague, such as 'a few months ago', do not invent an exact date. Never "
-    "repeat the tag in your replies. Stay neutral and do not give legal "
-    "conclusions. Always reply in the same language the person writes in."
+    "Every user message starts with a tag like [written on Thursday "
+    "2026-11-26 14:30:00] that says when it was written. Use the weekday "
+    "and date in the tags to resolve words such as 'today', 'yesterday', "
+    "'last Saturday' or 'last month'; never calculate weekdays on your own. "
+    "If a date is vague, such as 'a few months ago', do not invent an exact "
+    "date. Do not assume the gender of the person or of anyone they mention "
+    "unless they say it. Never repeat the tag in your replies. Stay neutral "
+    "and do not give legal conclusions. Always reply in the same language the "
+    "person writes in."
 )
 
 
@@ -33,9 +36,11 @@ def build_system_prompt() -> str:
 
 
 def format_for_model(message: dict[str, str]) -> dict[str, str]:
-    """Prefix user messages with the moment they were written."""
+    """Prefix user messages with the weekday, date and time they were written."""
     if message["role"] == "user":
-        text = f"[written on {message['created_at']}] {message['content']}"
+        written = datetime.fromisoformat(message["created_at"])
+        stamp = written.strftime("%A %Y-%m-%d %H:%M:%S")
+        text = f"[written on {stamp}] {message['content']}"
     else:
         text = message["content"]
     return {"role": message["role"], "content": text}
