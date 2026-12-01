@@ -12,3 +12,7 @@ data/
 *.db
 .env
 
+
+*.sqlite
+*.sqlite3
+uploads/
