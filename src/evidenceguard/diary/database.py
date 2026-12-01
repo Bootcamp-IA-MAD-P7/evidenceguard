@@ -3,12 +3,14 @@ from pathlib import Path
 
 DB_PATH = Path("data") / "evidenceguard.db"
 
+
 def get_connection() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
+
 
 MESSAGES_TABLE = """
 CREATE TABLE IF NOT EXISTS messages (
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS evidence (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 """
+
+
 def init_db() -> None:
     connection = get_connection()
     connection.execute(MESSAGES_TABLE)
@@ -44,6 +48,7 @@ def init_db() -> None:
     connection.execute(EVIDENCE_TABLE)
     connection.commit()
     connection.close()
+
 
 def save_message(role: str, content: str) -> int:
     """Store one chat message and return its id."""
@@ -68,7 +73,25 @@ def get_messages(limit: int = 50) -> list[dict[str, str]]:
         (limit,),
     ).fetchall()
     connection.close()
-    return [{"role": role, "content": content} for role, content in rows]   
+    return [{"role": role, "content": content} for role, content in rows]
+
+
+def get_messages_with_dates(limit: int = 50) -> list[dict[str, str]]:
+    """Return the last `limit` messages with their local creation time."""
+    connection = get_connection()
+    try:
+        rows = connection.execute(
+            "SELECT role, content, created_at FROM ("
+            "SELECT id, role, content, "
+            "datetime(created_at, 'localtime') AS created_at "
+            "FROM messages ORDER BY id DESC LIMIT ?"
+            ") ORDER BY id ASC",
+            (limit,),
+        ).fetchall()
+    finally:
+        connection.close()
+    return [dict(row) for row in rows]
+
 
 def save_incident(event_date: str, description: str) -> int:
     """Store one incident and return its id.
@@ -98,6 +121,7 @@ def get_incidents() -> list[dict[str, str]]:
         {"id": id_, "event_date": event_date, "description": description}
         for id_, event_date, description in rows
     ]
+
 
 def save_evidence(
     incident_id: int,
