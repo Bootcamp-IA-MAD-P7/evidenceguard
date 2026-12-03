@@ -10,3 +10,9 @@ wheels/
 .venv
 data/
 *.db
+.env
+
+
+*.sqlite
+*.sqlite3
+uploads/
