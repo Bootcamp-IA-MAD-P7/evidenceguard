@@ -3,6 +3,10 @@ from pathlib import Path
 
 DB_PATH = Path("data") / "evidenceguard.db"
 
+# Single source of truth for harassment categories.
+# Used by the incidents table, the API and the frontend.
+CATEGORIES = ("vecinal", "laboral", "escolar", "conduccion", "online")
+
 
 def get_connection() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -20,14 +24,20 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 """
-INCIDENTS_TABLE = """
+
+# Built from the CATEGORIES constant, never from user input, so it is safe.
+_CATEGORY_VALUES = ", ".join(f"'{category}'" for category in CATEGORIES)
+
+INCIDENTS_TABLE = f"""
 CREATE TABLE IF NOT EXISTS incidents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     event_date TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ({_CATEGORY_VALUES})),
     description TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 """
+
 EVIDENCE_TABLE = """
 CREATE TABLE IF NOT EXISTS evidence (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,38 +52,44 @@ CREATE TABLE IF NOT EXISTS evidence (
 
 
 def init_db() -> None:
+    """Create the tables if they do not exist yet."""
     connection = get_connection()
-    connection.execute(MESSAGES_TABLE)
-    connection.execute(INCIDENTS_TABLE)
-    connection.execute(EVIDENCE_TABLE)
-    connection.commit()
-    connection.close()
+    try:
+        connection.execute(MESSAGES_TABLE)
+        connection.execute(INCIDENTS_TABLE)
+        connection.execute(EVIDENCE_TABLE)
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def save_message(role: str, content: str) -> int:
     """Store one chat message and return its id."""
     connection = get_connection()
-    cursor = connection.execute(
-        "INSERT INTO messages (role, content) VALUES (?, ?)",
-        (role, content),
-    )
-    connection.commit()
-    message_id = cursor.lastrowid
-    connection.close()
-    return message_id
+    try:
+        cursor = connection.execute(
+            "INSERT INTO messages (role, content) VALUES (?, ?)",
+            (role, content),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
 
 
 def get_messages(limit: int = 50) -> list[dict[str, str]]:
     """Return the last `limit` messages in chronological order."""
     connection = get_connection()
-    rows = connection.execute(
-        "SELECT role, content FROM ("
-        "SELECT id, role, content FROM messages ORDER BY id DESC LIMIT ?"
-        ") ORDER BY id ASC",
-        (limit,),
-    ).fetchall()
-    connection.close()
-    return [{"role": role, "content": content} for role, content in rows]
+    try:
+        rows = connection.execute(
+            "SELECT role, content FROM ("
+            "SELECT id, role, content FROM messages ORDER BY id DESC LIMIT ?"
+            ") ORDER BY id ASC",
+            (limit,),
+        ).fetchall()
+    finally:
+        connection.close()
+    return [dict(row) for row in rows]
 
 
 def get_messages_with_dates(limit: int = 50) -> list[dict[str, str]]:
@@ -93,34 +109,58 @@ def get_messages_with_dates(limit: int = 50) -> list[dict[str, str]]:
     return [dict(row) for row in rows]
 
 
-def save_incident(event_date: str, description: str) -> int:
+def save_incident(event_date: str, category: str, description: str) -> int:
     """Store one incident and return its id.
 
     event_date uses the format YYYY-MM-DD, which sorts chronologically.
+    Raises sqlite3.IntegrityError if category is not in CATEGORIES.
     """
     connection = get_connection()
-    cursor = connection.execute(
-        "INSERT INTO incidents (event_date, description) VALUES (?, ?)",
-        (event_date, description),
-    )
-    connection.commit()
-    incident_id = cursor.lastrowid
-    connection.close()
-    return incident_id
+    try:
+        cursor = connection.execute(
+            "INSERT INTO incidents (event_date, category, description) "
+            "VALUES (?, ?, ?)",
+            (event_date, category, description),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
 
 
-def get_incidents() -> list[dict[str, str]]:
-    """Return all incidents ordered by the date they happened."""
+def get_incidents(
+    start: str | None = None,
+    end: str | None = None,
+    category: str | None = None,
+) -> list[dict[str, str]]:
+    """Return incidents ordered by the date they happened.
+
+    All filters are optional. start and end use the format YYYY-MM-DD and
+    are inclusive.
+    """
+    conditions: list[str] = []
+    params: list[str] = []
+    if start is not None:
+        conditions.append("event_date >= ?")
+        params.append(start)
+    if end is not None:
+        conditions.append("event_date <= ?")
+        params.append(end)
+    if category is not None:
+        conditions.append("category = ?")
+        params.append(category)
+
+    query = "SELECT id, event_date, category, description FROM incidents"
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+    query += " ORDER BY event_date ASC, id ASC"
+
     connection = get_connection()
-    rows = connection.execute(
-        "SELECT id, event_date, description FROM incidents "
-        "ORDER BY event_date ASC, id ASC"
-    ).fetchall()
-    connection.close()
-    return [
-        {"id": id_, "event_date": event_date, "description": description}
-        for id_, event_date, description in rows
-    ]
+    try:
+        rows = connection.execute(query, params).fetchall()
+    finally:
+        connection.close()
+    return [dict(row) for row in rows]
 
 
 def save_evidence(
