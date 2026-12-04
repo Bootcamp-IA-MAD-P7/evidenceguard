@@ -3,6 +3,7 @@ from datetime import date
 from enum import StrEnum
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from evidenceguard.diary.chatbot import chat
@@ -13,6 +14,7 @@ from evidenceguard.diary.database import (
     init_db,
     save_incident,
 )
+from evidenceguard.reports.pdf_report import build_incident_report
 
 # Enum built from the CATEGORIES constant, so FastAPI validates the value
 # and the /docs page shows the allowed options as a dropdown.
@@ -99,3 +101,25 @@ def create_incident(incident: IncidentCreate) -> Incident:
         incident.description,
     )
     return Incident(id=incident_id, **incident.model_dump())
+
+
+@app.get(
+    "/reports/pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def get_report_pdf(
+    start: date,
+    end: date,
+    category: Category,
+) -> Response:
+    """Return the PDF report of one harassment case between two dates."""
+    if start > end:
+        raise HTTPException(status_code=400, detail="start must be before end")
+    pdf_bytes = build_incident_report(start, end, category.value)
+    filename = f"evidenceguard_report_{category.value}_{start}_{end}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
