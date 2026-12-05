@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { CalendarDays, FileText, Layers, ShieldAlert } from 'lucide-react'
 import { getStats } from './api/client'
 import StatCard from './components/StatCard'
+import CategoryChart from './components/CategoryChart'
+import MonthChart from './components/MonthChart'
 
 const CATEGORY_LABELS = {
   vecinal: 'Vecinal',
@@ -10,7 +12,22 @@ const CATEGORY_LABELS = {
   conduccion: 'Conducción',
   online: 'Online',
 }
+function toCategoryData(byCategory) {
+  return Object.entries(byCategory).map(([key, count]) => ({
+    name: CATEGORY_LABELS[key] ?? key,
+    count,
+  }))
+}
 
+function toMonthData(byMonth) {
+  return byMonth.map(({ month, count }) => ({
+    label: new Date(`${month}-01T00:00:00`).toLocaleDateString('es-ES', {
+      month: 'short',
+      year: 'numeric',
+    }),
+    count,
+  }))
+}
 function StatsGrid({ stats }) {
   const [topKey, topCount] = Object.entries(stats.by_category).sort((a, b) => b[1] - a[1])[0]
 
@@ -55,7 +72,15 @@ function App() {
 
         {!stats && !error && <p className="text-slate-400">Cargando datos...</p>}
 
-        {stats && <StatsGrid stats={stats} />}
+        {stats && (
+          <div className="space-y-6">
+            <StatsGrid stats={stats} />
+            <section className="grid gap-6 lg:grid-cols-2">
+              <CategoryChart data={toCategoryData(stats.by_category)} />
+              <MonthChart data={toMonthData(stats.by_month)} />
+            </section>
+          </div>
+        )}
       </div>
     </main>
   )
