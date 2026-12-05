@@ -15,3 +15,7 @@ export function getHealth() {
 export function getStats() {
   return request('/stats')
 }
+
+export function getIncidents() {
+  return request('/incidents')
+}

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, FileText, Layers, ShieldAlert } from 'lucide-react'
-import { getStats } from './api/client'
+import { getIncidents, getStats } from './api/client'
 import StatCard from './components/StatCard'
 import CategoryChart from './components/CategoryChart'
 import MonthChart from './components/MonthChart'
+import IncidentsTable from './components/IncidentsTable'
 
 const CATEGORY_LABELS = {
   vecinal: 'Vecinal',
@@ -12,6 +13,7 @@ const CATEGORY_LABELS = {
   conduccion: 'Conducción',
   online: 'Online',
 }
+
 function toCategoryData(byCategory) {
   return Object.entries(byCategory).map(([key, count]) => ({
     name: CATEGORY_LABELS[key] ?? key,
@@ -28,6 +30,7 @@ function toMonthData(byMonth) {
     count,
   }))
 }
+
 function StatsGrid({ stats }) {
   const [topKey, topCount] = Object.entries(stats.by_category).sort((a, b) => b[1] - a[1])[0]
 
@@ -49,10 +52,14 @@ function StatsGrid({ stats }) {
 function App() {
   const [stats, setStats] = useState(null)
   const [error, setError] = useState(null)
+  const [incidents, setIncidents] = useState([])
 
   useEffect(() => {
-    getStats()
-      .then(setStats)
+    Promise.all([getStats(), getIncidents()])
+      .then(([statsData, incidentsData]) => {
+        setStats(statsData)
+        setIncidents(incidentsData)
+      })
       .catch((err) => setError(err.message))
   }, [])
 
@@ -79,6 +86,7 @@ function App() {
               <CategoryChart data={toCategoryData(stats.by_category)} />
               <MonthChart data={toMonthData(stats.by_month)} />
             </section>
+            <IncidentsTable incidents={incidents} labels={CATEGORY_LABELS} />
           </div>
         )}
       </div>
