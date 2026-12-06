@@ -5,6 +5,7 @@ import StatCard from './components/StatCard'
 import CategoryChart from './components/CategoryChart'
 import MonthChart from './components/MonthChart'
 import IncidentsTable from './components/IncidentsTable'
+import ReportPanel from './components/ReportPanel'
 
 const CATEGORY_LABELS = {
   vecinal: 'Vecinal',
@@ -86,6 +87,7 @@ function App() {
               <CategoryChart data={toCategoryData(stats.by_category)} />
               <MonthChart data={toMonthData(stats.by_month)} />
             </section>
+            <ReportPanel incidents={incidents} labels={CATEGORY_LABELS} />
             <IncidentsTable incidents={incidents} labels={CATEGORY_LABELS} />
           </div>
         )}

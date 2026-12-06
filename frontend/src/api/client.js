@@ -19,3 +19,12 @@ export function getStats() {
 export function getIncidents() {
   return request('/incidents')
 }
+
+export async function getReportPdf({ start, end, category }) {
+  const params = new URLSearchParams({ start, end, category })
+  const response = await fetch(`${API_URL}/reports/pdf?${params}`)
+  if (!response.ok) {
+    throw new Error(`No se pudo generar el informe (error ${response.status})`)
+  }
+  return response.blob()
+}
