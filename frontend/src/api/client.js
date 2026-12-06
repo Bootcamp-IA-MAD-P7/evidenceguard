@@ -28,3 +28,20 @@ export async function getReportPdf({ start, end, category }) {
   }
   return response.blob()
 }
+
+export function getMessages() {
+  return request('/messages')
+}
+
+export async function sendChatMessage(message) {
+  const response = await fetch(`${API_URL}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message }),
+  })
+  if (!response.ok) {
+    throw new Error(`No se pudo enviar el mensaje (error ${response.status})`)
+  }
+  const data = await response.json()
+  return data.reply
+}
