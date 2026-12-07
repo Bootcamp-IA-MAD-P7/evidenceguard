@@ -5,8 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from evidenceguard.api.routers import chat, incidents, reports, stats, system
-from evidenceguard.diary.database import init_db
+from evidenceguard.api.routers import chat, evidence, incidents, reports, stats, system
+from evidenceguard.diary.database import ensure_evidence_file_path, init_db
 
 API_PREFIX = "/api/v1"
 
@@ -21,6 +21,7 @@ CORS_ORIGINS = os.getenv(
 async def lifespan(app: FastAPI):
     """Create the database tables when the API starts."""
     init_db()
+    ensure_evidence_file_path()
     yield
 
 
@@ -41,7 +42,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (system.router, chat.router, incidents.router, stats.router, reports.router):
+for router in (
+    system.router,
+    chat.router,
+    incidents.router,
+    evidence.router,
+    stats.router,
+    reports.router,
+):
     app.include_router(router, prefix=API_PREFIX)
 
 
