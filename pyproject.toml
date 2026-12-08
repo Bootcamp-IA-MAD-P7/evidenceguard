@@ -1,7 +1,7 @@
 [project]
 name = "evidenceguard"
 version = "0.1.0"
-description = "Add your description here"
+description = "Evidence diary for harassment cases"
 readme = "README.md"
 authors = [
     { name = "Gisella", email = "gisellcuestah@gmail.com" }
