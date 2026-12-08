@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from evidenceguard.api.schemas import ChatRequest, ChatResponse, Message
 from evidenceguard.agent.agent import chat_with_agent
+from evidenceguard.api.schemas import ChatRequest, ChatResponse, Message
 from evidenceguard.diary.database import get_messages_with_dates
 
 router = APIRouter(tags=["Chat"])
