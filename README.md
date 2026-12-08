@@ -1,38 +1,93 @@
 # EvidenceGuard
 
-Diario inteligente con chatbot para documentar casos de acoso (vecinal, laboral, escolar y de conducción). El usuario cuenta lo ocurrido cada día en una conversación y el sistema guarda los mensajes y las pruebas con sus fechas, para poder generar después informes cronológicos.
+Diario inteligente para documentar casos de acoso (vecinal, laboral, escolar, de conducción y online). Permite conversar con un asistente, registrar incidentes con su fecha, adjuntar pruebas verificables y generar informes cronológicos en PDF.
 
-## Estado del proyecto
+El informe no constituye una valoración jurídica.
 
-Hecho:
+## Funcionalidades
 
-- Base de datos SQLite con mensajes, hechos y pruebas.
-- Chatbot con memoria persistente (Groq) que interpreta fechas relativas ("el jueves pasado").
-- API con FastAPI para enviar mensajes y consultar el historial.
-
-En desarrollo:
-
-- Agente con LangGraph y herramientas para consultar días y temas anteriores en la base de datos.
-- Dashboard en React.
-- Informe en PDF de un intervalo de fechas, resumido día a día.
+- Chat con memoria y un agente que consulta los incidentes registrados. Sus herramientas son de solo lectura.
+- Registro de incidentes por fecha y categoría.
+- Subida de pruebas (audio, vídeo e imagen) con huella SHA-256.
+- Transcripción local de audio y vídeo con faster-whisper.
+- Verificación de que un archivo no ha cambiado desde que se subió.
+- Informe en PDF por categoría e intervalo de fechas.
+- Panel web con estadísticas, gráficos, tabla de incidentes, chat y descarga del informe.
 
 ## Tecnologías
 
-Python, uv, SQLite, Groq, FastAPI.
+| Parte | Herramientas |
+| --- | --- |
+| API | Python 3.12, FastAPI, SQLite |
+| Agente | LangChain, LangGraph, Groq |
+| Transcripción | faster-whisper |
+| Informes | fpdf2 |
+| Panel web | React, Vite, Tailwind CSS, Recharts |
+| Dependencias | uv, npm |
 
 ## Estructura
 
+- `src/evidenceguard/agent/`: agente y herramientas de consulta.
+- `src/evidenceguard/api/`: API y esquemas.
 - `src/evidenceguard/diary/`: base de datos y chatbot.
-- `src/evidenceguard/api/`: API con FastAPI.
-- `src/evidenceguard/analysis/`, `ingestion/`, `reports/`: módulos previstos para análisis de pruebas, ingesta e informes.
+- `src/evidenceguard/ingestion/`: almacenamiento de pruebas y huella.
+- `src/evidenceguard/transcription/`: transcripción.
+- `src/evidenceguard/reports/`: informe en PDF.
+- `frontend/`: panel web.
+- `scripts/seed_demo.py`: carga de incidentes ficticios para la demostración.
 
 ## Puesta en marcha
 
+Todos los comandos se ejecutan desde la raíz del proyecto.
+
 1. Instalar dependencias: `uv sync`
-2. Crear un archivo `.env` en la raíz con `GROQ_API_KEY` y `GROQ_MODEL`.
-3. Arrancar la API: `uvicorn evidenceguard.api.main:app --reload`
-4. Abrir `http://127.0.0.1:8000/docs` para probar los endpoints.
+2. Crear un archivo `.env` con estas variables:
+
+   ```Text
+   GROQ_API_KEY=
+   GROQ_MODEL=
+   ```
+
+   Opcionales: `WHISPER_MODEL` (por defecto `small`) y `CORS_ORIGINS`.
+3. Activar el entorno virtual: `source .venv/Scripts/activate` (Git Bash en Windows) o `source .venv/bin/activate` (Linux y macOS).
+4. Cargar datos de demostración (solo si no hay incidentes): `python scripts/seed_demo.py`
+5. Arrancar la API: `uvicorn evidenceguard.api.main:app --reload`
+6. En otra terminal, arrancar el panel:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+El panel queda en `http://localhost:5173` y la documentación de la API en `http://127.0.0.1:8000/docs`.
+
+La primera transcripción descarga el modelo, por lo que tarda más.
+
+## Pruebas y verificación
+
+Los endpoints de pruebas, bajo `/api/v1`:
+
+| Método y ruta | Función |
+| --- | --- |
+| `POST /incidents/{incident_id}/evidence` | Subir una prueba |
+| `GET /incidents/{incident_id}/evidence` | Listar las pruebas de un incidente |
+| `GET /incidents/{incident_id}/evidence/{evidence_id}/verify` | Comprobar la huella |
+
+## Privacidad y límites
+
+- La base de datos y los archivos se guardan en `data/`, que no se sube al repositorio.
+- La conversación y los incidentes que consulta el agente se envían a Groq.
+- No hay inicio de sesión ni cifrado.
+- La huella se guarda en la misma base de datos: detecta cambios en el archivo, pero no una modificación conjunta del archivo y la base de datos.
+- Todavía no hay pruebas automáticas.
+
+## Próximos pasos
+
+- Subir y verificar pruebas desde el panel.
+- Inicio de sesión y cifrado.
+- Registrar la huella fuera del equipo con sello de tiempo.
 
 ## Flujo de ramas
 
-El trabajo se hace en `developer`, con una rama `feature/...` por funcionalidad y pull request. `main` solo recibe la versión final.
+Cada funcionalidad se desarrolla en una rama `feature/...` y entra en `developer` mediante pull request. `main` solo recibe la versión final.
