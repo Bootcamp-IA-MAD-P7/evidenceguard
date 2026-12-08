@@ -343,6 +343,7 @@ dependencies = [
     { name = "langchain-groq" },
     { name = "langgraph" },
     { name = "python-dotenv" },
+    { name = "python-multipart" },
 ]
 
 [package.metadata]
@@ -356,6 +357,7 @@ requires-dist = [
     { name = "langchain-groq", specifier = ">=1.2.1" },
     { name = "langgraph", specifier = ">=1.2.25" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "python-multipart", specifier = ">=0.0.34" },
 ]
 
 [[package]]

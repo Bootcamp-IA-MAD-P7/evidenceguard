@@ -50,4 +50,12 @@ class Stats(BaseModel):
     total: int
     by_category: dict[str, int]
     by_month: list[MonthCount]
-    
+
+
+class Evidence(BaseModel):
+    id: int
+    incident_id: int
+    media_type: str
+    sha256: str | None
+    transcript: str | None
+    created_at: str 
