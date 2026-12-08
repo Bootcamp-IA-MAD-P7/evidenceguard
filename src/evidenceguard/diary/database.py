@@ -197,7 +197,7 @@ def get_evidence(incident_id: int) -> list[dict]:
     try:
         rows = connection.execute(
             "SELECT id, incident_id, media_type, drive_url, sha256, transcript, "
-            "file_path, created_at "
+            "file_path, datetime(created_at, 'localtime') AS created_at "
             "FROM evidence WHERE incident_id = ? ORDER BY id ASC",
             (incident_id,),
         ).fetchall()

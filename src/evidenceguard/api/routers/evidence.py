@@ -58,4 +58,6 @@ def upload_evidence(incident_id: int, file: UploadFile) -> dict:
 @router.get("/{incident_id}/evidence", response_model=list[Evidence])
 def list_evidence(incident_id: int) -> list[dict]:
     """Return the evidence attached to one incident, oldest first."""
+    if not any(item["id"] == incident_id for item in get_incidents()):
+        raise HTTPException(status_code=404, detail="Incident not found")
     return get_evidence(incident_id)
