@@ -59,3 +59,11 @@ class Evidence(BaseModel):
     sha256: str | None
     transcript: str | None
     created_at: str 
+
+
+class Verification(BaseModel):
+    evidence_id: int
+    stored_sha256: str
+    current_sha256: str
+    intact: bool
+    
