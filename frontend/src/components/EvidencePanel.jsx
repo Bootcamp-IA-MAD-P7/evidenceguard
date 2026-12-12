@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Paperclip, ShieldCheck } from 'lucide-react'
-import { getEvidence, getEvidenceFileUrl, verifyEvidence } from '../api/client'
+import { Paperclip, ShieldCheck, Upload } from 'lucide-react'
+import {
+  getEvidence,
+  getEvidenceFileUrl,
+  uploadEvidence,
+  verifyEvidence,
+} from '../api/client'
 
 function MediaViewer({ type, url }) {
   if (type === 'audio') return <audio controls src={url} className="w-full" />
@@ -49,12 +54,56 @@ function EvidenceCard({ item }) {
   )
 }
 
+function UploadForm({ incidentId, onUploaded }) {
+  const [file, setFile] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const form = event.target
+    setUploading(true)
+    setError(null)
+    try {
+      await uploadEvidence(incidentId, file)
+      form.reset()
+      setFile(null)
+      onUploaded()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mb-4 flex flex-wrap items-center gap-3">
+      <input
+        type="file"
+        accept="audio/*,video/*,image/*"
+        onChange={(event) => setFile(event.target.files[0] ?? null)}
+        className="text-sm text-slate-400 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-slate-200"
+      />
+      <button
+        type="submit"
+        disabled={!file || uploading}
+        className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <Upload className="h-4 w-4" />
+        {uploading ? 'Subiendo y transcribiendo...' : 'Subir prueba'}
+      </button>
+      {error && <p className="text-sm text-red-300">{error}</p>}
+    </form>
+  )
+}
+
 function EvidencePanel({ incidents, labels }) {
   const [selected, setSelected] = useState(null)
   const [loaded, setLoaded] = useState({ id: null, items: [], error: null })
+  const [version, setVersion] = useState(0)
   const incidentId = selected ?? incidents[0]?.id
 
-  // Load the evidence every time another incident is selected.
+  // Load the evidence when the incident changes or after an upload.
   useEffect(() => {
     if (!incidentId) return
     let active = true
@@ -65,7 +114,7 @@ function EvidencePanel({ incidents, labels }) {
     return () => {
       active = false
     }
-  }, [incidentId])
+  }, [incidentId, version])
 
   const loading = loaded.id !== incidentId
 
@@ -88,6 +137,14 @@ function EvidencePanel({ incidents, labels }) {
           </option>
         ))}
       </select>
+
+      {incidentId && (
+        <UploadForm
+          key={incidentId}
+          incidentId={incidentId}
+          onUploaded={() => setVersion((current) => current + 1)}
+        />
+      )}
 
       {loading && <p className="text-sm text-slate-500">Cargando pruebas...</p>}
       {!loading && loaded.error && <p className="text-sm text-red-300">{loaded.error}</p>}

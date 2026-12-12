@@ -57,3 +57,16 @@ export function getEvidenceFileUrl(incidentId, evidenceId) {
 export function verifyEvidence(incidentId, evidenceId) {
   return request(`/incidents/${incidentId}/evidence/${evidenceId}/verify`)
 }
+
+export async function uploadEvidence(incidentId, file) {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(`${API_URL}/incidents/${incidentId}/evidence`, {
+    method: 'POST',
+    body: form,
+  })
+  if (!response.ok) {
+    throw new Error(`No se pudo subir el archivo (error ${response.status})`)
+  }
+  return response.json()
+}
