@@ -3,6 +3,8 @@ import logging
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+
 
 from evidenceguard.api.schemas import Evidence, Verification
 from evidenceguard.diary.database import get_evidence, get_incidents, save_evidence
@@ -32,7 +34,7 @@ def _transcribe(path: Path) -> str | None:
 def upload_evidence(incident_id: int, file: UploadFile) -> dict:
     """Attach an audio, video or image file to an incident.
 
-    The file is stored with its SHA-256 hash. Audio and video are also
+        The file is stored with its SHA-256 hash. Audio and video are also
     transcribed with Whisper.
     """
     if not any(item["id"] == incident_id for item in get_incidents()):
@@ -84,3 +86,18 @@ def verify_evidence(incident_id: int, evidence_id: int) -> dict:
         "current_sha256": current,
         "intact": current == item["sha256"],
     }
+
+
+@router.get("/{incident_id}/evidence/{evidence_id}/file", response_class=FileResponse)
+def get_evidence_file(incident_id: int, evidence_id: int) -> FileResponse:
+    """Send a stored evidence file so the dashboard can show or play it."""
+    item = next((e for e in get_evidence(incident_id) if e["id"] == evidence_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+
+
+    path = Path(item["file_path"] or "")
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Evidence file not found")
+
+    return FileResponse(path)
