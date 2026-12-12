@@ -45,3 +45,15 @@ export async function sendChatMessage(message) {
   const data = await response.json()
   return data.reply
 }
+
+export function getEvidence(incidentId) {
+  return request(`/incidents/${incidentId}/evidence`)
+}
+
+export function getEvidenceFileUrl(incidentId, evidenceId) {
+  return `${API_URL}/incidents/${incidentId}/evidence/${evidenceId}/file`
+}
+
+export function verifyEvidence(incidentId, evidenceId) {
+  return request(`/incidents/${incidentId}/evidence/${evidenceId}/verify`)
+}
