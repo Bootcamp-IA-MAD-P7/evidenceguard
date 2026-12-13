@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Download, FileText } from 'lucide-react'
-import { getReportPdf } from '../api/client'
+import { Archive, Download, FileText } from 'lucide-react'
+import { getCaseZip, getReportPdf } from '../api/client'
 
 const FIELD_CLASS =
   'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-emerald-500 focus:outline-none'
@@ -10,7 +10,7 @@ function ReportPanel({ incidents, labels }) {
   const [category, setCategory] = useState(Object.keys(labels)[0])
   const [start, setStart] = useState(dates[0] ?? '')
   const [end, setEnd] = useState(dates[dates.length - 1] ?? '')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(null)
   const [error, setError] = useState(null)
 
   // Incidents the report will contain, so the user sees it before downloading.
@@ -24,15 +24,17 @@ function ReportPanel({ incidents, labels }) {
 
   const invalidRange = !start || !end || start > end
 
-  async function handleDownload() {
-    setLoading(true)
+  async function handleDownload(format) {
+    setLoading(format)
     setError(null)
     try {
-      const blob = await getReportPdf({ start, end, category })
+      const request = format === 'zip' ? getCaseZip : getReportPdf
+      const blob = await request({ start, end, category })
+      const name = format === 'zip' ? 'expediente' : 'informe'
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `evidenceguard_informe_${category}_${start}_${end}.pdf`
+      link.download = `evidenceguard_${name}_${category}_${start}_${end}.${format}`
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
@@ -41,7 +43,7 @@ function ReportPanel({ incidents, labels }) {
     } catch (err) {
       setError(err.message)
     } finally {
-      setLoading(false)
+      setLoading(null)
     }
   }
 
@@ -95,15 +97,26 @@ function ReportPanel({ incidents, labels }) {
             ? 'Elige un rango de fechas válido.'
             : `El informe incluirá ${matching} ${matching === 1 ? 'incidente' : 'incidentes'}.`}
         </p>
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={invalidRange || matching === 0 || loading}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Download className="h-4 w-4" />
-          {loading ? 'Generando...' : 'Descargar informe PDF'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => handleDownload('pdf')}
+            disabled={invalidRange || matching === 0 || loading !== null}
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Download className="h-4 w-4" />
+            {loading === 'pdf' ? 'Generando...' : 'Descargar informe PDF'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDownload('zip')}
+            disabled={invalidRange || matching === 0 || loading !== null}
+            className="inline-flex items-center gap-2 rounded-lg border border-emerald-500 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:bg-emerald-950 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Archive className="h-4 w-4" />
+            {loading === 'zip' ? 'Preparando...' : 'Descargar expediente ZIP'}
+          </button>
+        </div>
       </div>
 
       {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
