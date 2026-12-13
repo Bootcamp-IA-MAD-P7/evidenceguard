@@ -20,13 +20,20 @@ export function getIncidents() {
   return request('/incidents')
 }
 
-export async function getReportPdf({ start, end, category }) {
-  const params = new URLSearchParams({ start, end, category })
-  const response = await fetch(`${API_URL}/reports/pdf?${params}`)
+async function download(path, params, errorMessage) {
+  const response = await fetch(`${API_URL}${path}?${new URLSearchParams(params)}`)
   if (!response.ok) {
-    throw new Error(`No se pudo generar el informe (error ${response.status})`)
+    throw new Error(`${errorMessage} (error ${response.status})`)
   }
   return response.blob()
+}
+
+export function getReportPdf(params) {
+  return download('/reports/pdf', params, 'No se pudo generar el informe')
+}
+
+export function getCaseZip(params) {
+  return download('/reports/zip', params, 'No se pudo generar el expediente')
 }
 
 export function getMessages() {
