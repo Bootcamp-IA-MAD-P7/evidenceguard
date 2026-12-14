@@ -20,7 +20,7 @@ DISCLAIMER = (
 
 def _safe(text: str) -> str:
     """Replace characters the built-in PDF fonts cannot draw (e.g. emojis)."""
-    return text.encode("latin-1", "replace").decode("latin-1")
+    return text.encode("cp1252", "replace").decode("cp1252")
 
 
 class ReportPDF(FPDF):
@@ -52,6 +52,7 @@ def build_incident_report(start: date, end: date, category: str) -> bytes:
     )
 
     pdf = ReportPDF()
+    pdf.core_fonts_encoding = "cp1252"
     pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
 
