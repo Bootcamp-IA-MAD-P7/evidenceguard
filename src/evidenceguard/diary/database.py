@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS evidence (
     incident_id INTEGER NOT NULL REFERENCES incidents (id) ON DELETE CASCADE,
     media_type TEXT NOT NULL CHECK (media_type IN ('audio', 'video', 'image')),
     drive_url TEXT,
+    file_path TEXT,
     sha256 TEXT,
     transcript TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -169,6 +170,7 @@ def save_evidence(
     drive_url: str | None = None,
     sha256: str | None = None,
     transcript: str | None = None,
+    file_path: str | None = None,
 ) -> int:
     """Store one piece of evidence linked to an incident and return its id.
 
@@ -179,9 +181,9 @@ def save_evidence(
     try:
         cursor = connection.execute(
             "INSERT INTO evidence "
-            "(incident_id, media_type, drive_url, sha256, transcript) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (incident_id, media_type, drive_url, sha256, transcript),
+            "(incident_id, media_type, drive_url, sha256, transcript, file_path) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (incident_id, media_type, drive_url, sha256, transcript, file_path),
         )
         connection.commit()
         return cursor.lastrowid
@@ -194,10 +196,23 @@ def get_evidence(incident_id: int) -> list[dict]:
     connection = get_connection()
     try:
         rows = connection.execute(
-            "SELECT id, incident_id, media_type, drive_url, sha256, transcript "
+            "SELECT id, incident_id, media_type, drive_url, sha256, transcript, "
+            "file_path, datetime(created_at, 'localtime') AS created_at "
             "FROM evidence WHERE incident_id = ? ORDER BY id ASC",
             (incident_id,),
         ).fetchall()
     finally:
         connection.close()
     return [dict(row) for row in rows]
+
+
+def ensure_evidence_file_path() -> None:
+    """Add the file_path column to databases created before it existed."""
+    connection = get_connection()
+    try:
+        columns = [row["name"] for row in connection.execute("PRAGMA table_info(evidence)")]
+        if "file_path" not in columns:
+            connection.execute("ALTER TABLE evidence ADD COLUMN file_path TEXT")
+            connection.commit()
+    finally:
+        connection.close()

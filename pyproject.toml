@@ -1,17 +1,23 @@
 [project]
 name = "evidenceguard"
 version = "0.1.0"
-description = "Add your description here"
+description = "Evidence diary for harassment cases"
 readme = "README.md"
 authors = [
     { name = "Gisella", email = "gisellcuestah@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "av>=14,<17",
     "fastapi[standard]>=0.165.0",
+    "faster-whisper>=1.2.1",
     "fpdf2>=2.9.0",
     "groq>=1.7.0",
+    "langchain>=1.5.2",
+    "langchain-groq>=1.2.1",
+    "langgraph>=1.2.25",
     "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
 ]
 
 [project.scripts]
